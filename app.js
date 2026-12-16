@@ -132,7 +132,7 @@ function venueFor(date) {
 function dayNumber(date) { return Math.floor(parseYmd(date).getTime() / 86400000); }
 
 function pickDrill(area, venue, date, salt) {
-  const list = DRILLS.filter(d => d.area === area && d.venues.includes(venue));
+  const list = DRILLS.filter(d => !d.retired && d.area === area && d.venues.includes(venue));
   if (!list.length) return null;
   return list[(dayNumber(date) + salt) % list.length];
 }

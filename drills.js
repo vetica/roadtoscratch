@@ -1,5 +1,7 @@
 // Drill library. Each drill belongs to one area and can be done at one or more venues.
 // score: how the drill is scored (null = reps only). lowerBetter flips the trend direction.
+// retired: kept so old logs still display, but never scheduled again.
+// Drills marked TPI are adapted from the Titleist Performance Institute library (mytpi.com/exercises).
 
 const AREAS = {
   tee:      { name: 'Off the tee',        short: 'Tee',      color: 'var(--c-tee)' },
@@ -45,18 +47,30 @@ const DRILLS = [
   { id: 'p-circle', area: 'putt', venues: ['home', 'shortgame'], name: 'Circle drill 3-4-5 ft',
     how: '6 balls around the hole at 3 ft, then 4 ft, then 5 ft. A miss sends you back to the start of that ring. Count total makes before time runs out.',
     score: { label: 'makes', max: 18 } },
-  { id: 'p-streak', area: 'putt', venues: ['home', 'shortgame'], name: 'Pressure 3-footers',
+  { id: 'p-streak', area: 'putt', venues: ['home', 'shortgame'], name: 'Pressure 3-footers', retired: true,
     how: 'Full routine on every putt. Goal is 25 in a row from 3 ft. Restart on a miss. Record your longest streak.',
     score: { label: 'longest streak', max: 25 } },
   { id: 'p-matspeed', area: 'putt', venues: ['home'], name: 'Mat speed control',
     how: 'From the far end of the mat, putt 10 balls that would finish no more than 17 in past the cup (use a coin as a marker). Count balls that hold the zone.',
     score: { label: 'in zone', max: 10 } },
-  { id: 'p-lag', area: 'putt', venues: ['shortgame'], name: 'Lag ladder 20-30-40 ft',
+  { id: 'p-lag', area: 'putt', venues: ['shortgame'], name: 'Lag ladder 20-30-40 ft', retired: true,
     how: '3 balls each from 20, 30 and 40 ft. Count balls that finish inside a putter length. Two-putt any that miss.',
     score: { label: 'inside 3 ft', max: 9 } },
   { id: 'p-par18', area: 'putt', venues: ['shortgame'], name: 'Par 18',
     how: '9 holes on the practice green, random lengths 5 to 40 ft, hole everything out. Par is 2 per hole. Record total putts.',
     score: { label: 'putts', max: 27, lowerBetter: true } },
+  { id: 'p-king', area: 'putt', venues: ['home', 'shortgame'], name: '5-foot King (TPI)',
+    how: 'Four tees around the hole at 5 ft. Full routine on every putt, rotating tees, until you miss. Putts 1-5 score 1 point each, 6-10 two, 11-15 three, 16-20 four, 21 on five. Record points. Replaces pressure 3-footers: 5 ft is where an 11 loses strokes to scratch.',
+    score: { label: 'points', max: 99 } },
+  { id: 'p-ladder6', area: 'putt', venues: ['shortgame'], name: '6-foot speed ladder (TPI)',
+    how: 'One ball each at 6, 12, 18, 24, 30, 36 and 42 ft, club laid 3 ft past the hole. A putt counts if it holes or finishes past the hole but short of the club. Count good putts. Trains the die-it-past speed that makes 3-putts rare.',
+    score: { label: 'in zone', max: 7 } },
+  { id: 'p-facegate', area: 'putt', venues: ['home', 'shortgame'], name: 'Putter gates, centre strike (TPI)',
+    how: 'Two tees just wider than your putter head, ball centred between them. 10 putts of 10 ft without touching either tee. Centred strikes make speed predictable. Count clean strokes.',
+    score: { label: 'clean', max: 10 } },
+  { id: 'p-read', area: 'putt', venues: ['shortgame'], name: 'Read and gate the apex (TPI)',
+    how: 'Pick a breaking 10 to 15 ft putt. Read it TPI style: two coins 3 ft either side of the hole to see which is higher, a look from halfway for slope, then from behind the ball. Put a two-tee gate where you think the break peaks and putt. 10 putts from different spots. Count balls through the gate.',
+    score: { label: 'through gate', max: 10 } },
 
   // Short game
   { id: 's-towel', area: 'short', venues: ['home', 'shortgame'], name: 'Landing-spot towel',
@@ -77,6 +91,15 @@ const DRILLS = [
   { id: 's-ladder', area: 'short', venues: ['range', 'sim'], name: 'Wedge ladder 30-45-60-75',
     how: '3 balls each at 30, 45, 60 and 75 yd carry. Count shots within 5 yd of the number (use the sim readout or a range flag).',
     score: { label: 'within 5 yd', max: 12 } },
+  { id: 's-ladderchip', area: 'short', venues: ['shortgame'], name: 'Chipping ladder 4-14 yd (TPI)',
+    how: 'From about 20 yd out, set markers at 4, 6, 8, 10, 12 and 14 yd. Land the first chip short of 4 yd, the next in the 4-6 zone, and so on out past 12. Move up only when the ball lands in the zone. Count zones cleared in 15 balls.',
+    score: { label: 'zones', max: 6 } },
+  { id: 's-pitchbank', area: 'short', venues: ['shortgame'], name: 'Pitch Bank (TPI)',
+    how: 'Start with $100. Hit 10 different shots around the green (chips, pitches, a bunker shot, a tough lie). Each ball costs a dollar per foot it finishes from the hole. Record what is left in the bank.',
+    score: { label: 'dollars left', max: 100 } },
+  { id: 's-hydro', area: 'short', venues: ['home'], name: 'Hydroplane channel chips (TPI)',
+    how: 'Four water bottles make a channel about 18 in long and 6 in wide with the ball in the middle. 15 chips off the mat or grass without touching a bottle. Keeps the chipping stroke on plane and the low point steady. Count clean chips.',
+    score: { label: 'clean', max: 15 } },
 
   // Off the tee
   { id: 't-corridor', area: 'tee', venues: ['range', 'sim'], name: 'Fairway corridor',
@@ -89,8 +112,11 @@ const DRILLS = [
     how: 'Two alignment sticks 1 yd apart, 5 yd in front of the ball on your target line. 10 drivers. Count balls that start through the gate.',
     score: { label: 'through gate', max: 10 } },
   { id: 't-mirror', area: 'tee', venues: ['home'], name: 'Slow-motion driver reps',
-    how: 'No ball. 20 reps at half speed in front of a mirror or phone camera. Stop at hip height on the way down and check the clubface matches your spine angle. Film reps 1 and 20.',
+    how: 'No ball. 20 reps at half speed in front of a mirror or phone camera. Set up with about 60 percent of your pressure on the trail foot and keep it there at the top (TPI: Finish Where You Started with Driver), so you turn instead of sway. Stop at hip height on the way down and check the clubface matches your spine angle. Film reps 1 and 20.',
     score: null },
+  { id: 't-speed', area: 'tee', venues: ['sim'], name: '3-strike speed drill (TPI)',
+    how: 'After the warm-up only. Hit 3 easy drivers and note cruising clubhead speed. Then swing hard, and keep trying to beat your last number; three swings that fail to beat it ends the drill. Cap it at 15 hard swings and skip it if your back is sore or Lift A was yesterday. Record your best clubhead speed.',
+    score: { label: 'best mph', max: 140 } },
 
   // Approach and contact
   { id: 'a-line', area: 'approach', venues: ['range', 'sim'], name: 'Towel strike drill',
@@ -111,10 +137,16 @@ const DRILLS = [
   { id: 'a-pump', area: 'approach', venues: ['home'], name: 'Pump and hold impact',
     how: 'No ball. 20 reps: swing to the top, pump down to impact and hold 3 seconds with hands ahead of the clubhead and about 70 percent of your weight on the lead foot.',
     score: null },
+  { id: 'a-hithold', area: 'approach', venues: ['range', 'sim'], name: 'Hit and hold (TPI)',
+    how: '8-iron, short backswing, full wrist hinge. Keep the hands ahead of the clubhead through impact to a short, held finish. 10 balls. Count ball-first strikes (on the sim, shots that read as solid with no heavy contact). Fixes fat shots caused by an early release.',
+    score: { label: 'ball first', max: 10 } },
+  { id: 'a-wall', area: 'approach', venues: ['home'], name: 'Butt-to-wall posture reps (TPI)',
+    how: 'No ball. Set up with your backside just touching a wall. 15 slow swings to waist high each way, keeping contact through the downswing so you do not stand up into the ball (early extension, a common cause of fat and left-missed irons). Film one from the side.',
+    score: null },
 ];
 
 const BLOCK_EXTRAS = {
-  warmup: { name: 'Warm-up', how: 'Your 12-min daily mobility routine from the Fitbod plan, then 10 easy wedges building up to 7-iron. Protects your back on full-swing days.' },
+  warmup: { name: 'Warm-up', how: 'Your 12-min daily mobility routine from the Fitbod plan, then 5 pelvic tilts each way in golf posture and 8 Hip Twisters each way (TPI), then 10 easy wedges building up to 7-iron. Protects your back on full-swing days.' },
   course: { name: 'Play and log the round', how: 'Course or sim, 9 or 18. Track per hole on the card: fairway (hit, left, right), green in regulation, putts, penalty strokes, up-and-down tries and saves. Enter it in the Log tab afterwards and pick Course or Simulator.' },
   rest:   { name: 'No golf today', how: 'Do your daily mobility from the Fitbod plan. Rest is part of the plan, especially if your back is sore.' },
 };
