@@ -132,7 +132,7 @@ function venueFor(date) {
 function dayNumber(date) { return Math.floor(parseYmd(date).getTime() / 86400000); }
 
 function pickDrill(area, venue, date, salt) {
-  const list = DRILLS.filter(d => d.area === area && d.venues.includes(venue));
+  const list = DRILLS.filter(d => !d.retired && d.area === area && d.venues.includes(venue));
   if (!list.length) return null;
   return list[(dayNumber(date) + salt) % list.length];
 }
@@ -218,6 +218,18 @@ function toast(msg) {
   toast._t = setTimeout(() => t.classList.remove('show'), 2200);
 }
 
+const ICON_PATHS = {
+  tee: '<path d="M12 21v-8"/><path d="M9 13h6"/><circle cx="12" cy="7" r="4"/>',
+  approach: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  short: '<path d="M7 21V3"/><path d="M7 4l10 3.5L7 11"/><path d="M3 21h14"/>',
+  putt: '<ellipse cx="12" cy="16" rx="8" ry="3"/><circle cx="12" cy="9" r="2.5"/>',
+  other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+};
+const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[k] || ICON_PATHS.other}</svg>`;
+const areaTile = a => `<div class="tile" style="--chip:${a ? AREAS[a].color : 'var(--muted)'}">${icon(a)}</div>`;
+
+const TITLES = { today: 'Today', week: 'This week', log: 'Log', progress: 'Progress', settings: 'Setup' };
+
 function areaChip(a) {
   if (!a) return '';
   return `<span class="chip" style="--chip:${AREAS[a].color}">${AREAS[a].short}</span>`;
@@ -244,6 +256,7 @@ let viewDate = today();
 
 function render() {
   goalLine();
+  $('#page-title').textContent = tab === 'today' && viewDate !== today() ? 'Day plan' : TITLES[tab];
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   const views = { today: renderToday, week: renderWeek, log: renderLog, progress: renderProgress, settings: renderSettings };
   $('#view').innerHTML = views[tab]();
@@ -271,12 +284,14 @@ function renderToday() {
         <span>${esc(info.score.label)}${info.score.lowerBetter ? ' (lower is better)' : ` (of ${info.score.max})`}</span>
         ${stepper(`score-${i}`, b.score ?? '', 0, info.score.max || 99)}
       </label>` : '';
+    const meta = [info.area ? AREAS[info.area].short : '', b.minutes ? `<b>${b.minutes}</b> min` : '',
+      info.score ? `score ${b.score ?? '–'}${info.score.max ? '/' + info.score.max : ''}` : ''].filter(Boolean).join(' · ');
     return `<article class="card block ${b.done ? 'done' : ''}">
-      <header>
-        <div>${areaChip(info.area)} ${b.minutes ? `<span class="mins">${b.minutes} min</span>` : ''}</div>
-        <label class="check"><input type="checkbox" data-done="${i}" ${b.done ? 'checked' : ''}> Done</label>
-      </header>
-      <h3>${esc(info.name)}</h3>
+      <div class="head">
+        ${areaTile(info.area)}
+        <div><h3>${esc(info.name)}</h3><div class="meta">${meta}</div></div>
+        <label class="tick" aria-label="Mark ${esc(info.name)} done"><input type="checkbox" data-done="${i}" ${b.done ? 'checked' : ''}><i></i></label>
+      </div>
       <p class="how">${esc(info.how)}</p>
       ${scoreInput}
     </article>`;
@@ -286,22 +301,28 @@ function renderToday() {
     <section class="daybar">
       <button class="ghost" data-nav="-1" aria-label="Previous day">‹</button>
       <div class="center">
-        <strong>${isToday ? 'Today' : fmtDate(date)}</strong>
-        <span class="sub">${isToday ? fmtDate(date) : ''}</span>
+        <strong>${fmtDate(date)}</strong>
+        ${isToday ? '' : '<span class="sub">Tap Today below to come back</span>'}
       </div>
       <button class="ghost" data-nav="1" aria-label="Next day">›</button>
     </section>
 
-    <section class="card summary">
+    <section class="card summary hero">
       <label class="row">
         <span>Where</span>
         <select id="venue-select">${venueOpts}</select>
       </label>
+      <div class="stats">
+        <div class="stat accent"><b>${totalMin}<small>min</small></b><span>Practice</span></div>
+        <div class="stat"><b>${sess.blocks.length}</b><span>Blocks</span></div>
+        <div class="stat"><b id="done-count">${doneCount}<small>/${sess.blocks.length}</small></b><span>Done</span></div>
+      </div>
+      <div class="progress-track"><i id="done-bar" style="width:${sess.blocks.length ? doneCount / sess.blocks.length * 100 : 0}%"></i></div>
       <div class="row"><span>Body</span><span>${esc(bodyNote)}</span></div>
-      <div class="row"><span>Plan</span><span>${totalMin ? totalMin + ' min · ' : ''}${doneCount}/${sess.blocks.length} done</span></div>
       ${warns}
     </section>
 
+    <p class="section-label">Session plan</p>
     ${blocks}
 
     <section class="card">
@@ -324,9 +345,13 @@ function renderWeek() {
       const info = blockInfo(b.key);
       return `<li class="${b.done ? 'done' : ''}">${areaChip(info.area)} ${esc(info.name)}${b.minutes ? ` <span class="mins">${b.minutes}m</span>` : ''}</li>`;
     }).join('');
+    const mins = sess.blocks.reduce((t, b) => t + (b.minutes || 0), 0);
     days.push(`<article class="card day ${d === today() ? 'is-today' : ''}" data-open="${d}">
-      <header><strong>${fmtDate(d)}</strong><span class="sub">${VENUES[sess.venue].name} · ${esc(bodyLabel(d, true))}</span></header>
-      <ul class="plain">${items}</ul>
+      <div class="datebox"><small>${WEEKDAYS[i]}</small><b>${parseYmd(d).getDate()}</b></div>
+      <div>
+        <header><strong>${VENUES[sess.venue].name}${mins ? ` · ${mins} min` : ''}</strong><span class="sub">${esc(bodyLabel(d, true))}</span></header>
+        <ul class="plain">${items}</ul>
+      </div>
     </article>`);
   }
 
@@ -349,6 +374,7 @@ function renderWeek() {
         ? 'Based on your own read of your game. Log rounds and this shifts toward where you lose strokes.'
         : `Weighted ${Math.round(trust * 100)}% on your logged rounds, the rest on your starting read.`}</p>
     </section>
+    <p class="section-label">Days</p>
     ${days.join('')}
     <p class="sub center">Tap a day to open it. Change your usual week in Setup.</p>`;
 }
@@ -408,8 +434,9 @@ function renderLog() {
     const toPar = r.score - r.par;
     return `<li class="round">
       <div>
+        <div><span class="big">${r.score}</span> <span class="topar">${toPar >= 0 ? '+' : ''}${toPar}</span></div>
         <strong>${fmtDate(r.date)}</strong> · ${r.type === 'sim' ? 'Sim' : 'Course'}${r.course ? ' · ' + esc(r.course) : ''} · ${r.holes}h
-        <div class="sub">${r.score} (${toPar >= 0 ? '+' : ''}${toPar}) · FW ${r.fwHit}/${r.fwPossible} · GIR ${r.gir} · ${r.putts} putts · U&D ${r.udMade}/${r.udAttempts} · pen ${r.teePen + r.otherPen}</div>
+        <div class="sub">FW ${r.fwHit}/${r.fwPossible} · GIR ${r.gir} · ${r.putts} putts · U&D ${r.udMade}/${r.udAttempts} · pen ${r.teePen + r.otherPen}</div>
         <div class="sub">Est. lost vs scratch: ${Object.keys(AREAS).filter(a => sl[a] != null).map(a => `${AREAS[a].short} ${fmt1(sl[a])}`).join(' · ')}</div>
       </div>
       <button class="ghost small" data-del-round="${r.id}" aria-label="Delete round">✕</button>
@@ -447,9 +474,12 @@ function lineChart(points, opts = {}) {
   const ticks = [y0, Math.round((y0 + y1) / 2), Math.round(y1)].map(t =>
     `<text x="4" y="${sy(t) + 4}" class="tick">${t}</text><line x1="${P}" x2="${W - 8}" y1="${sy(t)}" y2="${sy(t)}" class="grid"/>`).join('');
   const guide = opts.guide ? `<path d="${path(opts.guide)}" class="guide"/>` : '';
+  const area = points.length > 1
+    ? `<path d="${path(points)}L${sx(points[points.length - 1].x).toFixed(1)},${sy(y0)}L${sx(points[0].x).toFixed(1)},${sy(y0)}Z" class="area"/>` : '';
   const dots = points.map(p => `<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="3.5" class="dot"><title>${p.label || ''} ${fmt1(p.y)}</title></circle>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(opts.label || 'chart')}">
-    ${ticks}${guide}<path d="${path(points)}" class="line"/>${dots}</svg>`;
+    <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+    ${ticks}${area}${guide}<path d="${path(points)}" class="line"/>${dots}</svg>`;
 }
 
 function renderProgress() {
@@ -532,7 +562,15 @@ function renderProgress() {
     return `<tr><td>${esc(info.name)}</td><td>${list[list.length - 1].v}</td><td>${fmt1(avgV)}</td><td>${best}</td><td>${list.length}</td></tr>`;
   }).join('');
 
+  const daysLeft = daysBetween(today(), p.goalDate);
+  const drop = latest ? p.startIndex - latest.value : 0;
   return `
+    <div class="stats four">
+      <div class="stat accent"><b>${latest ? fmt1(latest.value) : '–'}</b><span>Index now</span></div>
+      <div class="stat"><b>${fmt1(p.goalIndex)}</b><span>Goal</span></div>
+      <div class="stat"><b>${drop > 0 ? '−' : ''}${fmt1(Math.abs(drop))}</b><span>Since start</span></div>
+      <div class="stat"><b>${daysLeft}</b><span>Days left</span></div>
+    </div>
     <section class="card">
       <h2>Handicap index</h2>
       ${lineChart(pts, { guide, label: 'Handicap index over time with goal line' })}
@@ -728,6 +766,10 @@ document.addEventListener('change', e => {
   if (t.dataset.done !== undefined) {
     storeSession(readSession());
     t.closest('.block').classList.toggle('done', t.checked);
+    const all = document.querySelectorAll('[data-done]');
+    const n = [...all].filter(c => c.checked).length;
+    if ($('#done-count')) $('#done-count').innerHTML = `${n}<small>/${all.length}</small>`;
+    if ($('#done-bar')) $('#done-bar').style.width = `${all.length ? n / all.length * 100 : 0}%`;
     return;
   }
   if (t.dataset.weekVenue !== undefined) { state.week[t.dataset.weekVenue].venue = t.value; save(); toast('Week updated'); return; }

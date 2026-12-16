@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Road to Scratch</title>
   <meta name="description" content="Golf practice planner and stat tracker">
-  <meta name="theme-color" content="#14532d">
+  <meta name="theme-color" content="#0b0d0c">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -13,20 +13,19 @@
 </head>
 <body>
   <header class="topbar">
-    <div>
-      <h1>Road to Scratch</h1>
-      <p id="goal-line" class="sub"></p>
-    </div>
+    <p class="eyebrow">Road to Scratch</p>
+    <h1 id="page-title">Today</h1>
+    <p id="goal-line" class="sub"></p>
   </header>
 
   <main id="view" aria-live="polite"></main>
 
   <nav class="tabs" aria-label="Sections">
-    <button data-tab="today" class="active"><span class="ico">●</span>Today</button>
-    <button data-tab="week"><span class="ico">▦</span>Week</button>
-    <button data-tab="log"><span class="ico">✎</span>Log</button>
-    <button data-tab="progress"><span class="ico">↗</span>Progress</button>
-    <button data-tab="settings"><span class="ico">⚙</span>Setup</button>
+    <button data-tab="today" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V3"/><path d="M6 4l11 4-11 4"/><ellipse cx="12" cy="21" rx="7" ry="1.2"/></svg>Today</button>
+    <button data-tab="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Week</button>
+    <button data-tab="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Log</button>
+    <button data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Setup</button>
   </nav>
 
   <div id="toast" role="status"></div>
