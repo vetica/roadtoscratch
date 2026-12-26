@@ -11,23 +11,34 @@ const PRIOR_WEIGHTS = { tee: 0.22, approach: 0.18, short: 0.30, putt: 0.30 };
 // Rough per-18 numbers for a scratch golfer. Estimates, not tour data.
 const SCRATCH = { fwPct: 0.55, gir: 10.5, putts: 29.5, udPct: 0.55, teePen: 0.3 };
 
+// The week before the Dec 2026 replan (rounds on Saturday). Used to migrate untouched weeks.
+const OLD_WEEK = [
+  ['home', 'liftA', null], ['range', 'liftB', null], ['shortgame', 'walkmob', null], ['sim', 'liftC', null],
+  ['home', 'liftD', 30], ['course', 'rest', null], ['home', 'mobility', 20],
+];
+
+// Matches the Fitbod plan's week: round on Sunday, Saturday fully off.
+// minutes: null means the profile default. addOn: minutes of home putting later the same day.
+function defaultWeek() {
+  return [
+    { venue: 'shortgame', body: 'liftB',    minutes: null, addOn: 0 },  // Mon: short game after the round, Lift B
+    { venue: 'home',      body: 'liftA',    minutes: null, addOn: 0 },  // Tue: putting and chipping on leg day
+    { venue: 'range',     body: 'walkmob',  minutes: null, addOn: 20 }, // Wed: full swing, no lift, PM putting
+    { venue: 'home',      body: 'liftC',    minutes: null, addOn: 0 },  // Thu: short game and putting, Lift C
+    { venue: 'sim',       body: 'liftD',    minutes: null, addOn: 20 }, // Fri: full swing or sim 9, PM putting
+    { venue: 'rest',      body: 'rest',     minutes: null, addOn: 0 },  // Sat: day off
+    { venue: 'course',    body: 'rest',     minutes: null, addOn: 0 },  // Sun: round or sim round
+  ];
+}
+
 function defaultState() {
   return {
-    version: 1,
-    profile: { startIndex: 11.0, startDate: '2026-10-28', goalIndex: 0, goalDate: '2027-10-31', minutes: 60 },
-    // Matches the Fitbod plan's week. minutes: null means the profile default.
-    week: [
-      { venue: 'home',      body: 'liftA',    minutes: null }, // Mon: putting and chipping
-      { venue: 'range',     body: 'liftB',    minutes: null }, // Tue: full swing
-      { venue: 'shortgame', body: 'walkmob',  minutes: null }, // Wed: inside 100 yd
-      { venue: 'sim',       body: 'liftC',    minutes: null }, // Thu: full swing or sim round
-      { venue: 'home',      body: 'liftD',    minutes: 30 },   // Fri: light short game, putting
-      { venue: 'course',    body: 'rest',     minutes: null }, // Sat: round or sim round
-      { venue: 'home',      body: 'mobility', minutes: 20 },   // Sun: optional putting
-    ],
+    version: 2,
+    profile: { startIndex: 11.0, startDate: '2026-10-28', goalIndex: 1.5, goalDate: '2027-12-31', minutes: 60 },
+    week: defaultWeek(),
     overrides: {},  // date -> venue
     rounds: [],
-    sessions: {},   // date -> { venue, blocks: [{ key, minutes, score, done }], notes }
+    sessions: {},   // date -> { venue, blocks: [{ key, minutes, score, done, later }], notes }
     indexHistory: [
       { date: '2026-06-01', value: 15.7 },
       { date: '2026-10-28', value: 11.0 },
@@ -35,10 +46,30 @@ function defaultState() {
   };
 }
 
+// Version 1 -> 2: Sunday rounds and a 1-2 index goal by Dec 2027. Only replaces the week
+// and goal if they still hold the old defaults, so hand edits survive.
+function migrate(data) {
+  const s = Object.assign(defaultState(), data);
+  if ((data.version || 1) < 2) {
+    const untouched = Array.isArray(s.week) && s.week.length === 7 &&
+      s.week.every((d, i) => d.venue === OLD_WEEK[i][0] && d.body === OLD_WEEK[i][1] && (d.minutes || null) === OLD_WEEK[i][2]);
+    if (untouched) {
+      s.week = defaultWeek();
+      // Drop plans generated from the old week that nobody has worked on yet.
+      for (const [d, sess] of Object.entries(s.sessions || {})) if (!sess.blocks.some(b => b.done)) delete s.sessions[d];
+    }
+    if (s.profile.goalIndex === 0 && s.profile.goalDate === '2027-10-31') {
+      s.profile = { ...s.profile, goalIndex: 1.5, goalDate: '2027-12-31' };
+    }
+    s.version = 2;
+  }
+  return s;
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+    if (raw) return migrate(JSON.parse(raw));
   } catch (e) { /* fall through to defaults */ }
   return defaultState();
 }
@@ -188,6 +219,13 @@ function buildPlan(date) {
     const drill = pickDrill(x.a, venue, date, i);
     if (drill) blocks.push({ key: drill.id, minutes: x.m });
   });
+
+  // Second, short session later in the day: home putting, no back load.
+  const addOn = state.week[weekdayIdx(date)].addOn || 0;
+  if (addOn) {
+    const drill = pickDrill('putt', 'home', date, 1);
+    if (drill) blocks.push({ key: drill.id, minutes: addOn, later: true });
+  }
   return blocks;
 }
 
@@ -284,7 +322,7 @@ function renderToday() {
         <span>${esc(info.score.label)}${info.score.lowerBetter ? ' (lower is better)' : ` (of ${info.score.max})`}</span>
         ${stepper(`score-${i}`, b.score ?? '', 0, info.score.max || 99)}
       </label>` : '';
-    const meta = [info.area ? AREAS[info.area].short : '', b.minutes ? `<b>${b.minutes}</b> min` : '',
+    const meta = [b.later ? 'Later today, at home' : '', info.area ? AREAS[info.area].short : '', b.minutes ? `<b>${b.minutes}</b> min` : '',
       info.score ? `score ${b.score ?? '–'}${info.score.max ? '/' + info.score.max : ''}` : ''].filter(Boolean).join(' · ');
     return `<article class="card block ${b.done ? 'done' : ''}">
       <div class="head">
@@ -343,7 +381,7 @@ function renderWeek() {
     const cfg = state.week[i];
     const items = sess.blocks.map(b => {
       const info = blockInfo(b.key);
-      return `<li class="${b.done ? 'done' : ''}">${areaChip(info.area)} ${esc(info.name)}${b.minutes ? ` <span class="mins">${b.minutes}m</span>` : ''}</li>`;
+      return `<li class="${b.done ? 'done' : ''}">${areaChip(info.area)} ${esc(info.name)}${b.later ? ' (PM)' : ''}${b.minutes ? ` <span class="mins">${b.minutes}m</span>` : ''}</li>`;
     }).join('');
     const mins = sess.blocks.reduce((t, b) => t + (b.minutes || 0), 0);
     days.push(`<article class="card day ${d === today() ? 'is-today' : ''}" data-open="${d}">
@@ -605,12 +643,13 @@ function renderSettings() {
         `<option value="${k}" ${k === d.venue ? 'selected' : ''}>${v.name}</option>`).join('')}</select></td>
       <td><select data-week-body="${i}">${Object.entries(BODY).map(([k, v]) =>
         `<option value="${k}" ${k === d.body ? 'selected' : ''}>${v.short}</option>`).join('')}</select></td>
-      <td><input type="number" step="5" min="0" max="240" inputmode="numeric" data-week-min="${i}" value="${d.minutes || ''}" placeholder="${p.minutes}"></td></tr>`).join('');
+      <td><input type="number" step="5" min="0" max="240" inputmode="numeric" data-week-min="${i}" value="${d.minutes || ''}" placeholder="${p.minutes}"></td>
+      <td><input type="number" step="5" min="0" max="60" inputmode="numeric" data-week-addon="${i}" value="${d.addOn || ''}" placeholder="0"></td></tr>`).join('');
   return `
     <section class="card">
       <h2>Usual week</h2>
-      <p class="sub">Where you practice each day and what the Fitbod plan has you doing that day. Set up to match the Fitbod plan; change it if your Fitbod days move. Blank minutes use the daily default below.</p>
-      <table class="week-table"><thead><tr><th></th><th>Golf</th><th>Body</th><th>Min</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="sub">Where you practice each day and what the Fitbod plan has you doing that day. Set up to match the Fitbod plan; change it if your Fitbod days move. Blank minutes use the daily default below. PM adds a short home putting session later that day.</p>
+      <table class="week-table"><thead><tr><th></th><th>Golf</th><th>Body</th><th>Min</th><th>PM</th></tr></thead><tbody>${rows}</tbody></table>
     </section>
     <form id="profile-form" class="card">
       <h2>Goal</h2>
@@ -644,7 +683,7 @@ function phaseFor(date) {
   const ph = PHASES.find(p => date >= p.start && date <= p.end);
   if (!ph) return null;
   const week = Math.floor(daysBetween(ph.start, date) / 7) + 1;
-  return { ...ph, week, deload: week % 4 === 0 };
+  return { ...ph, week, deload: week % (ph.deloadEvery || 4) === 0 };
 }
 
 function phaseLine(date) {
@@ -656,7 +695,7 @@ function phaseLine(date) {
 function bodyLabel(date, short) {
   const key = state.week[weekdayIdx(date)].body;
   const b = BODY[key];
-  if (key === 'liftD' && date < '2027-01-04') return short ? 'No lift' : 'No lift yet (Lift D starts Jan 2027). 12 min mobility.';
+  if (key === 'liftD' && date < LIFT_D_START) return short ? 'Long mob' : 'No lift yet (Lift D starts Mar 1, 2027). 25 min mobility.';
   if (!short && b.lift && phaseFor(date)?.deload) return b.name + ' (deload week)';
   return short ? b.short : b.name;
 }
@@ -665,20 +704,21 @@ function bodyLabel(date, short) {
 function fitnessWarnings(date) {
   const w = [];
   const body = d => state.week[weekdayIdx(d)].body;
-  const activeLift = d => BODY[body(d)].lift && !(body(d) === 'liftD' && d < '2027-01-04');
+  const activeLift = d => BODY[body(d)].lift && !(body(d) === 'liftD' && d < LIFT_D_START);
   const venue = venueFor(date);
   if (isRoundDay(addDays(date, 1))) {
-    w.push('Round tomorrow: mobility plus putting only today.');
+    w.push(venue === 'rest' ? 'Round tomorrow. Day off: optional 12 min mobility, nothing else.' : 'Round tomorrow: mobility plus putting only today.');
     if (activeLift(date)) w.push(`Skip today's ${BODY[body(date)].short}; the plan keeps the day before a round lift-free.`);
   }
   if (isRoundDay(addDays(date, 1)) || isRoundDay(addDays(date, 2))) {
     if (body(date) === 'liftA') w.push('Lift A is within 48 hours of a round. Move it earlier or swap it for Lift B.');
   }
   if (VENUES[venue].fullSwing && activeLift(date)) w.push('Golf first, lift after.');
-  if (VENUES[venue].fullSwing && activeLift(addDays(date, 1))) {
+  if (VENUES[venue].fullSwing && activeLift(addDays(date, 1)) && body(addDays(date, 1)) !== 'liftB') {
     w.push(`Over about 150 full swings today? ${body(addDays(date, 1)) === 'liftD' ? 'Skip Lift D tomorrow' : 'Switch tomorrow\'s lift to Lift B'}.`);
   }
   if (venue === 'course' && body(date) !== 'rest' && activeLift(date)) w.push('Round day: no lift.');
+  if (isRoundDay(addDays(date, -1)) && activeLift(date)) w.push(`Back sore from yesterday's round (above 3/10)? Swap ${BODY[body(date)].short} for a walk and 25 min mobility.`);
   return w;
 }
 
@@ -778,14 +818,18 @@ document.addEventListener('change', e => {
     state.week[t.dataset.weekMin].minutes = Number(t.value) || null;
     clearFuturePlans(); save(); toast('Week updated'); return;
   }
+  if (t.dataset.weekAddon !== undefined) {
+    state.week[t.dataset.weekAddon].addOn = Number(t.value) || 0;
+    clearFuturePlans(); save(); toast('Week updated'); return;
+  }
   if (t.id === 'import') {
     const file = t.files[0];
     if (!file) return;
     file.text().then(txt => {
       const data = JSON.parse(txt);
-      if (!data || data.version !== 1 || !Array.isArray(data.rounds)) throw new Error('bad file');
+      if (!data || ![1, 2].includes(data.version) || !Array.isArray(data.rounds)) throw new Error('bad file');
       if (!confirm(`Replace current data with this backup (${data.rounds.length} rounds)?`)) return;
-      state = Object.assign(defaultState(), data); save(); render(); toast('Backup restored');
+      state = migrate(data); save(); render(); toast('Backup restored');
     }).catch(() => toast('That file is not a Road to Scratch backup'));
   }
   if (t.name === 'type') {
