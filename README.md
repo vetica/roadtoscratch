@@ -1,6 +1,6 @@
 # Road to Scratch
 
-A phone web app for planning golf practice and logging rounds, built for one golfer's push from an 11 index toward scratch.
+A phone web app for planning golf practice and logging rounds, built for one golfer's push from an 11 index to a 1 or 2 by December 2027.
 
 - **Today**: the day's practice blocks with drills, timers and scores, plus the Fitbod body slot for that day.
 - **Week**: the week's plan and how practice time is split across tee, approach, short game and putting.

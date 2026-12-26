@@ -24,20 +24,25 @@ const BODY = {
   liftA:    { name: 'Lift A: heavy lower + core',     short: 'Lift A', lift: true },
   liftB:    { name: 'Lift B: upper + rotational',     short: 'Lift B', lift: true },
   liftC:    { name: 'Lift C: power + single-leg',     short: 'Lift C', lift: true },
-  liftD:    { name: 'Lift D (optional, from Jan 2027)', short: 'Lift D', lift: true },
+  liftD:    { name: 'Lift D (optional, from Mar 2027)', short: 'Lift D', lift: true },
   walkmob:  { name: 'Walk + 25 min mobility',         short: 'Walk + mob', lift: false },
   mobility: { name: '25 min mobility, no lift',       short: 'Mobility', lift: false },
   rest:     { name: 'Rest (12 min daily mobility)',   short: 'Rest', lift: false },
 };
 
-// Fitbod plan phases. Every 4th week of a phase is a deload.
+// Fitbod plan phases, re-dated for a Dec 27, 2026 start. Weeks run Monday to Sunday.
+// deloadEvery: which week number is a deload (default every 4th).
 const PHASES = [
-  { name: 'Foundation', start: '2026-11-02', end: '2026-12-27' },
-  { name: 'Strength',   start: '2027-01-04', end: '2027-03-28' },
-  { name: 'Power',      start: '2027-04-05', end: '2027-05-30' },
-  { name: 'In-season',  start: '2027-06-07', end: '2027-09-26', note: '2-3 lifts a week' },
-  { name: 'Review',     start: '2027-10-01', end: '2027-10-31' },
+  { name: 'Foundation',          start: '2026-12-28', end: '2027-02-21' },
+  { name: 'Strength',            start: '2027-03-01', end: '2027-04-25' },
+  { name: 'Power',               start: '2027-05-03', end: '2027-06-13' },
+  { name: 'In-season',           start: '2027-06-21', end: '2027-10-10', note: '2-3 lifts a week', deloadEvery: 6 },
+  { name: 'Review',              start: '2027-10-11', end: '2027-10-24', note: 'retest, easy lifting' },
+  { name: 'Off-season strength', start: '2027-10-25', end: '2027-12-26' },
 ];
+
+// Lift D (optional Friday accessories) starts with Phase 2.
+const LIFT_D_START = '2027-03-01';
 
 const DRILLS = [
   // Putting
@@ -60,7 +65,7 @@ const DRILLS = [
     how: '9 holes on the practice green, random lengths 5 to 40 ft, hole everything out. Par is 2 per hole. Record total putts.',
     score: { label: 'putts', max: 27, lowerBetter: true } },
   { id: 'p-king', area: 'putt', venues: ['home', 'shortgame'], name: '5-foot King (TPI)',
-    how: 'Four tees around the hole at 5 ft. Full routine on every putt, rotating tees, until you miss. Putts 1-5 score 1 point each, 6-10 two, 11-15 three, 16-20 four, 21 on five. Record points. Replaces pressure 3-footers: 5 ft is where an 11 loses strokes to scratch.',
+    how: 'Four tees around the hole at 5 ft. Full routine on every putt, rotating tees, until you miss. Putts 1-5 score 1 point each, 6-10 two, 11-15 three, 16-20 four, 21 on five. Record points. Replaces pressure 3-footers: 5 ft is where an 11 loses the most strokes to a 1 or 2.',
     score: { label: 'points', max: 99 } },
   { id: 'p-ladder6', area: 'putt', venues: ['shortgame'], name: '6-foot speed ladder (TPI)',
     how: 'One ball each at 6, 12, 18, 24, 30, 36 and 42 ft, club laid 3 ft past the hole. A putt counts if it holes or finishes past the hole but short of the club. Count good putts. Trains the die-it-past speed that makes 3-putts rare.',
@@ -148,5 +153,5 @@ const DRILLS = [
 const BLOCK_EXTRAS = {
   warmup: { name: 'Warm-up', how: 'Your 12-min daily mobility routine from the Fitbod plan, then 5 pelvic tilts each way in golf posture and 8 Hip Twisters each way (TPI), then 10 easy wedges building up to 7-iron. Protects your back on full-swing days.' },
   course: { name: 'Play and log the round', how: 'Course or sim, 9 or 18. Track per hole on the card: fairway (hit, left, right), green in regulation, putts, penalty strokes, up-and-down tries and saves. Enter it in the Log tab afterwards and pick Course or Simulator.' },
-  rest:   { name: 'No golf today', how: 'Do your daily mobility from the Fitbod plan. Rest is part of the plan, especially if your back is sore.' },
+  rest:   { name: 'No golf today', how: 'Day off. The 12-min daily mobility from the Fitbod plan is optional. Rest is part of the plan, especially if your back is sore.' },
 };
